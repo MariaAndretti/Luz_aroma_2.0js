@@ -1,17 +1,10 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 
-type Props = {
-  titulo: string;
-  onFechar: () => void;
-  children: ReactNode;
-  rodape?: ReactNode;
-};
-
-export default function Modal({ titulo, onFechar, children, rodape }: Props) {
+export default function Modal({ titulo, onFechar, children, rodape }) {
   useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent) {
+    function aoTeclar(evento) {
       if (evento.key === "Escape") onFechar();
     }
     document.addEventListener("keydown", aoTeclar);

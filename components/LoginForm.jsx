@@ -7,10 +7,10 @@ export default function LoginForm() {
   const router = useRouter();
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState(null);
   const [entrando, setEntrando] = useState(false);
 
-  async function entrar(evento: React.FormEvent) {
+  async function entrar(evento) {
     evento.preventDefault();
     setErro(null);
     setEntrando(true);

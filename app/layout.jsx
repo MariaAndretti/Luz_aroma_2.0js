@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "Painel Luz & Aroma",
   description: "Painel administrativo para gerenciar pedidos e produtos da Luz & Aroma",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }) {
   return (
     <html lang="pt-BR">
       <body>{children}</body>

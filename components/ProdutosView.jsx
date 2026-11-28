@@ -2,17 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Modal from "./Modal";
-import { IMAGEM_BASE, formatarMoeda, type Produto } from "@/lib/types";
+import { IMAGEM_BASE, formatarMoeda } from "@/lib/types";
 
-type Props = {
-  produtos: Produto[];
-  onAtualizar: () => Promise<void>;
-  notificar: (texto: string, tipo?: "ok" | "erro") => void;
-};
-
-export default function ProdutosView({ produtos, onAtualizar, notificar }: Props) {
+export default function ProdutosView({ produtos, onAtualizar, notificar }) {
   const [busca, setBusca] = useState("");
-  const [emEdicao, setEmEdicao] = useState<Produto | null | undefined>(undefined);
+  const [emEdicao, setEmEdicao] = useState(undefined);
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -30,7 +24,7 @@ export default function ProdutosView({ produtos, onAtualizar, notificar }: Props
     0
   );
 
-  async function excluir(produto: Produto) {
+  async function excluir(produto) {
     const confirmado = window.confirm(
       `Excluir o produto “${produto.nome}”?\n\nPedidos já criados com ele continuarão existindo.`
     );
@@ -156,14 +150,7 @@ export default function ProdutosView({ produtos, onAtualizar, notificar }: Props
   );
 }
 
-type FormularioProps = {
-  produto: Produto | null;
-  onFechar: () => void;
-  onSalvo: () => Promise<void>;
-  notificar: (texto: string, tipo?: "ok" | "erro") => void;
-};
-
-function FormularioProduto({ produto, onFechar, onSalvo, notificar }: FormularioProps) {
+function FormularioProduto({ produto, onFechar, onSalvo, notificar }) {
   const [nome, setNome] = useState(produto?.nome ?? "");
   const [fragrancia, setFragrancia] = useState(produto?.fragrancia ?? "");
   const [preco, setPreco] = useState(produto ? String(produto.preco) : "");
@@ -171,7 +158,7 @@ function FormularioProduto({ produto, onFechar, onSalvo, notificar }: Formulario
   const [imagem, setImagem] = useState(produto?.imagem ?? "");
   const [salvando, setSalvando] = useState(false);
 
-  async function salvar(evento: React.FormEvent) {
+  async function salvar(evento) {
     evento.preventDefault();
 
     if (!nome.trim()) {

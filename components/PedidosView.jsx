@@ -8,32 +8,20 @@ import {
   formatarData,
   formatarMoeda,
   hojeISO,
-  type Pedido,
-  type Produto,
-  type Situacao,
 } from "@/lib/types";
-
-type Props = {
-  pedidos: Pedido[];
-  produtos: Produto[];
-  onAtualizar: () => Promise<void>;
-  notificar: (texto: string, tipo?: "ok" | "erro") => void;
-};
-
-type CampoOrdem = "id_reserva" | "produtoNome" | "quantidade" | "data" | "total";
 
 const SEM_FILTRO = "todas";
 
-export default function PedidosView({ pedidos, produtos, onAtualizar, notificar }: Props) {
+export default function PedidosView({ pedidos, produtos, onAtualizar, notificar }) {
   const [busca, setBusca] = useState("");
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
-  const [situacao, setSituacao] = useState<Situacao | typeof SEM_FILTRO>(SEM_FILTRO);
-  const [ordem, setOrdem] = useState<{ campo: CampoOrdem; desc: boolean }>({
+  const [situacao, setSituacao] = useState(SEM_FILTRO);
+  const [ordem, setOrdem] = useState({
     campo: "data",
     desc: false,
   });
-  const [emEdicao, setEmEdicao] = useState<Pedido | null | undefined>(undefined);
+  const [emEdicao, setEmEdicao] = useState(undefined);
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -54,19 +42,19 @@ export default function PedidosView({ pedidos, produtos, onAtualizar, notificar 
     return lista.sort((a, b) => {
       if (ordem.campo === "produtoNome") return a.produtoNome.localeCompare(b.produtoNome) * fator;
       if (ordem.campo === "data") return a.data.localeCompare(b.data) * fator;
-      return ((a[ordem.campo] as number) - (b[ordem.campo] as number)) * fator;
+      return (a[ordem.campo] - b[ordem.campo]) * fator;
     });
   }, [pedidos, busca, de, ate, situacao, ordem]);
 
   const totalFiltrado = filtrados.reduce((soma, pedido) => soma + pedido.total, 0);
 
-  function ordenarPor(campo: CampoOrdem) {
+  function ordenarPor(campo) {
     setOrdem((atual) =>
       atual.campo === campo ? { campo, desc: !atual.desc } : { campo, desc: false }
     );
   }
 
-  function seta(campo: CampoOrdem) {
+  function seta(campo) {
     if (ordem.campo !== campo) return "";
     return ordem.desc ? " ↓" : " ↑";
   }
@@ -78,7 +66,7 @@ export default function PedidosView({ pedidos, produtos, onAtualizar, notificar 
     setSituacao(SEM_FILTRO);
   }
 
-  async function excluir(pedido: Pedido) {
+  async function excluir(pedido) {
     const confirmado = window.confirm(
       `Excluir o pedido #${pedido.id_reserva} (${pedido.produtoNome})?\n\nEssa ação não pode ser desfeita.`
     );
@@ -145,7 +133,7 @@ export default function PedidosView({ pedidos, produtos, onAtualizar, notificar 
             className="select"
             style={{ width: 170 }}
             value={situacao}
-            onChange={(e) => setSituacao(e.target.value as Situacao | typeof SEM_FILTRO)}
+            onChange={(e) => setSituacao(e.target.value)}
           >
             <option value={SEM_FILTRO}>Todas as situações</option>
             <option value="agendado">Agendado</option>
@@ -266,15 +254,7 @@ export default function PedidosView({ pedidos, produtos, onAtualizar, notificar 
   );
 }
 
-type FormularioProps = {
-  pedido: Pedido | null;
-  produtos: Produto[];
-  onFechar: () => void;
-  onSalvo: () => Promise<void>;
-  notificar: (texto: string, tipo?: "ok" | "erro") => void;
-};
-
-function FormularioPedido({ pedido, produtos, onFechar, onSalvo, notificar }: FormularioProps) {
+function FormularioPedido({ pedido, produtos, onFechar, onSalvo, notificar }) {
   const [idProduto, setIdProduto] = useState(
     String(pedido?.id_produto ?? produtos[0]?.id_produto ?? "")
   );
@@ -287,7 +267,7 @@ function FormularioPedido({ pedido, produtos, onFechar, onSalvo, notificar }: Fo
   const total = preco * Number(quantidade || 0);
   const estoque = Number(produto?.quantidade ?? 0);
 
-  async function salvar(evento: React.FormEvent) {
+  async function salvar(evento) {
     evento.preventDefault();
 
     if (!produto) {

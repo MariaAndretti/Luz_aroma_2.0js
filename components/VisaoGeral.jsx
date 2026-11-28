@@ -1,13 +1,8 @@
 "use client";
 
-import { formatarData, formatarMoeda, ROTULO_SITUACAO, type Pedido, type Produto } from "@/lib/types";
+import { formatarData, formatarMoeda, ROTULO_SITUACAO } from "@/lib/types";
 
-type Props = {
-  pedidos: Pedido[];
-  produtos: Produto[];
-};
-
-export default function VisaoGeral({ pedidos, produtos }: Props) {
+export default function VisaoGeral({ pedidos, produtos }) {
   const faturamento = pedidos.reduce((soma, p) => soma + p.total, 0);
   const unidades = pedidos.reduce((soma, p) => soma + p.quantidade, 0);
   const ticketMedio = pedidos.length ? faturamento / pedidos.length : 0;
@@ -20,7 +15,7 @@ export default function VisaoGeral({ pedidos, produtos }: Props) {
   );
   const unidadesEstoque = produtos.reduce((soma, p) => soma + Number(p.quantidade || 0), 0);
 
-  const porProduto = new Map<string, { nome: string; pedidos: number; unidades: number; valor: number }>();
+  const porProduto = new Map();
   for (const pedido of pedidos) {
     const atual = porProduto.get(pedido.produtoNome) ?? {
       nome: pedido.produtoNome,

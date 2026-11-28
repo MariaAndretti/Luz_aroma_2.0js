@@ -1,8 +1,8 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { COOKIE_ADMIN, COOKIE_CLIENTE, verifySessionToken } from "./lib/auth";
 
 /** Rotas do painel administrativo (exigem sessão de admin). */
-function ehRotaDoPainel(pathname: string): boolean {
+function ehRotaDoPainel(pathname) {
   return (
     pathname === "/painel" ||
     pathname.startsWith("/api/produtos") ||
@@ -10,7 +10,7 @@ function ehRotaDoPainel(pathname: string): boolean {
   );
 }
 
-export async function middleware(req: NextRequest) {
+export async function middleware(req) {
   const { pathname } = req.nextUrl;
 
   const admin = await verifySessionToken(req.cookies.get(COOKIE_ADMIN)?.value);

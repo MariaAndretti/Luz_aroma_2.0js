@@ -1,30 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { IMAGEM_BASE, formatarMoeda, formatarData, hojeISO, type Produto, type Reserva } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { IMAGEM_BASE, formatarMoeda, formatarData, hojeISO } from "@/lib/types";
+import { CHAVE_PIX, RECEBEDOR, gerarPixCopiaECola } from "@/lib/pix";
 
-type Item = { produto: Produto; quantidade: number };
-
-type Props = {
-  itens: Item[];
-  total: number;
-  cliente: string | null;
-  onClienteAtualizado: (email: string | null) => void;
-  onAlterarQuantidade: (id: number, quantidade: number) => void;
-  onRemover: (id: number) => void;
-  onLimpar: () => void;
-  onFechar: () => void;
-};
-
-type Etapa = "itens" | "login" | "confirmado";
-
-type Resultado = {
-  reservas: Reserva[];
-  falhas: string[];
-  nomes: Record<number, string>;
-  total: number;
-  data: string;
-};
+/** Tempo (ms) até considerar o pagamento confirmado e ir para a tela final. */
+const ESPERA_CONFIRMACAO_MS = 4000;
 
 export default function Carrinho({
   itens,
@@ -35,16 +17,44 @@ export default function Carrinho({
   onRemover,
   onLimpar,
   onFechar,
-}: Props) {
-  const [etapa, setEtapa] = useState<Etapa>("itens");
+}) {
+  const [etapa, setEtapa] = useState("itens");
   const [data, setData] = useState(hojeISO());
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState(null);
   const [enviando, setEnviando] = useState(false);
-  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [resultado, setResultado] = useState(null);
+  const [copiado, setCopiado] = useState(false);
 
-  async function entrar(evento: React.FormEvent) {
+  const totalReservado =
+    resultado?.reservas.reduce((soma, reserva) => soma + Number(reserva.valor_total || 0), 0) ?? 0;
+
+  const pixCode = gerarPixCopiaECola({
+    valor: totalReservado,
+    txid: "LA" + (resultado?.reservas.map((reserva) => reserva.id_reserva).join("") ?? ""),
+  });
+
+  async function copiarPix() {
+    setErro(null);
+    try {
+      await navigator.clipboard.writeText(pixCode);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setErro("Não foi possível copiar automaticamente. Selecione o código e copie manualmente.");
+    }
+  }
+
+  // Ao entrar na tela de pagamento, avança sozinho para a tela final
+  // assim que o pagamento é considerado confirmado.
+  useEffect(() => {
+    if (etapa !== "pix") return;
+    const temporizador = setTimeout(() => setEtapa("pago"), ESPERA_CONFIRMACAO_MS);
+    return () => clearTimeout(temporizador);
+  }, [etapa]);
+
+  async function entrar(evento) {
     evento.preventDefault();
     setErro(null);
     setEnviando(true);
@@ -71,7 +81,7 @@ export default function Carrinho({
   async function enviarPedido() {
     setErro(null);
     setEnviando(true);
-    const nomes: Record<number, string> = {};
+    const nomes = {};
     itens.forEach((item) => {
       nomes[item.produto.id_produto] = item.produto.nome;
     });
@@ -133,13 +143,22 @@ export default function Carrinho({
     setEtapa("login");
   }
 
+  const titulo =
+    etapa === "pago"
+      ? "Pagamento confirmado"
+      : etapa === "pix"
+        ? "Pagamento via Pix"
+        : etapa === "confirmado"
+          ? "Reserva confirmada"
+          : etapa === "login"
+            ? "Entrar para reservar"
+            : "Seu pedido";
+
   return (
     <div className="carrinho-fundo" onClick={onFechar}>
       <aside className="carrinho" onClick={(evento) => evento.stopPropagation()}>
         <div className="carrinho-topo">
-          <h2 className="carrinho-titulo">
-            {etapa === "confirmado" ? "Reserva confirmada" : etapa === "login" ? "Entrar para reservar" : "Seu pedido"}
-          </h2>
+          <h2 className="carrinho-titulo">{titulo}</h2>
           <button className="fechar" onClick={onFechar} aria-label="Fechar">
             ×
           </button>
@@ -153,7 +172,7 @@ export default function Carrinho({
               <div className="sucesso-icone">✓</div>
               <h3>Reserva registrada para {formatarData(resultado.data)}</h3>
               <p className="suave">
-                Guarde o número de cada reserva. O pagamento é combinado na retirada.
+                Guarde o número de cada reserva. Para garantir os itens, faça o pagamento via Pix.
               </p>
 
               <div className="sucesso-lista">
@@ -184,15 +203,96 @@ export default function Carrinho({
 
               <div className="linha destaque">
                 <span>Total reservado</span>
-                <span>
-                  {formatarMoeda(
-                    resultado.reservas.reduce((soma, r) => soma + Number(r.valor_total || 0), 0)
-                  )}
-                </span>
+                <span>{formatarMoeda(totalReservado)}</span>
+              </div>
+
+              <button className="btn btn-primary" onClick={() => setEtapa("pix")}>
+                Pagar com Pix
+              </button>
+              <button className="btn" onClick={onFechar}>
+                Fazer novo pedido
+              </button>
+            </div>
+          )}
+
+          {etapa === "pix" && resultado && (
+            <div className="pix">
+              <div className="pix-topo">
+                <div className="pix-icone">Pix</div>
+                <p className="suave" style={{ margin: 0 }}>
+                  Abra o app do seu banco, escolha <strong>Pix</strong> e escaneie o QR Code ou
+                  cole o código copia e cola. O valor já vem preenchido.
+                </p>
+              </div>
+
+              <div className="pix-qr">
+                <QRCodeSVG value={pixCode} size={208} level="M" marginSize={2} />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="pixCodigo">Código Pix copia e cola</label>
+                <div className="pix-codigo">
+                  <code id="pixCodigo">{pixCode}</code>
+                </div>
+              </div>
+
+              <div className="resumo">
+                <div className="linha">
+                  <span>Recebedor</span>
+                  <span>{RECEBEDOR}</span>
+                </div>
+                <div className="linha">
+                  <span>Chave Pix</span>
+                  <span>{CHAVE_PIX}</span>
+                </div>
+                <div className="linha">
+                  <span>Reservas</span>
+                  <span>{resultado.reservas.map((r) => `#${r.id_reserva}`).join(", ")}</span>
+                </div>
+                <div className="linha destaque">
+                  <span>Valor a pagar</span>
+                  <span>{formatarMoeda(totalReservado)}</span>
+                </div>
+              </div>
+
+              <button className="btn btn-pix" type="button" onClick={copiarPix}>
+                {copiado ? "Código copiado!" : "Copiar código Pix"}
+              </button>
+
+              <div className="pix-aguardando">
+                <span className="pix-spinner" />
+                Aguardando a confirmação do pagamento…
+              </div>
+            </div>
+          )}
+
+          {etapa === "pago" && resultado && (
+            <div className="sucesso">
+              <div className="sucesso-icone">✓</div>
+              <h3>Pagamento confirmado</h3>
+              <p className="suave">
+                Recebemos o seu Pix. Retire os itens no dia {formatarData(resultado.data)}{" "}
+                apresentando os números das reservas.
+              </p>
+
+              <div className="sucesso-lista">
+                {resultado.reservas.map((reserva) => (
+                  <div className="linha" key={reserva.id_reserva}>
+                    <span>
+                      <strong>#{reserva.id_reserva}</strong> · {resultado.nomes[reserva.id_produto] ?? `Produto ${reserva.id_produto}`}
+                    </span>
+                    <strong>{formatarMoeda(reserva.valor_total)}</strong>
+                  </div>
+                ))}
+              </div>
+
+              <div className="linha destaque">
+                <span>Total pago</span>
+                <span>{formatarMoeda(totalReservado)}</span>
               </div>
 
               <button className="btn btn-primary" onClick={onFechar}>
-                Fazer novo pedido
+                Concluir
               </button>
             </div>
           )}

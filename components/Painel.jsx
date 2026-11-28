@@ -2,31 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { montarPedidos, type Produto, type Reserva } from "@/lib/types";
+import { montarPedidos } from "@/lib/types";
 import PedidosView from "./PedidosView";
 import ProdutosView from "./ProdutosView";
 import VisaoGeral from "./VisaoGeral";
 
-type Aba = "visao" | "pedidos" | "produtos";
-type TipoAviso = "ok" | "erro";
-type Aviso = { id: number; texto: string; tipo: TipoAviso };
-
-const TITULOS: Record<Aba, { titulo: string; subtitulo: string }> = {
+const TITULOS = {
   visao: { titulo: "Visão geral", subtitulo: "Resumo dos pedidos e do catálogo" },
   pedidos: { titulo: "Pedidos", subtitulo: "Crie, edite e acompanhe as reservas" },
   produtos: { titulo: "Produtos", subtitulo: "Itens disponíveis no catálogo do site" },
 };
 
-export default function Painel({ usuario }: { usuario: string }) {
+export default function Painel({ usuario }) {
   const router = useRouter();
-  const [aba, setAba] = useState<Aba>("visao");
-  const [produtos, setProdutos] = useState<Produto[]>([]);
-  const [reservas, setReservas] = useState<Reserva[]>([]);
+  const [aba, setAba] = useState("visao");
+  const [produtos, setProdutos] = useState([]);
+  const [reservas, setReservas] = useState([]);
   const [carregando, setCarregando] = useState(true);
-  const [erroCarga, setErroCarga] = useState<string | null>(null);
-  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [erroCarga, setErroCarga] = useState(null);
+  const [avisos, setAvisos] = useState([]);
 
-  const notificar = useCallback((texto: string, tipo: TipoAviso = "ok") => {
+  const notificar = useCallback((texto, tipo = "ok") => {
     const id = Date.now() + Math.random();
     setAvisos((atual) => [...atual, { id, texto, tipo }]);
     setTimeout(() => {

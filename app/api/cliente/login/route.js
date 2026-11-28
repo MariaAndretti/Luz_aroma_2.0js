@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { COOKIE_CLIENTE, createSessionToken, opcoesCookie } from "@/lib/auth";
 
-export async function POST(req: Request) {
-  let corpo: { email?: string; senha?: string } = {};
+export async function POST(req) {
+  let corpo = {};
   try {
     corpo = await req.json();
   } catch {

@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Carrinho from "./Carrinho";
-import { IMAGEM_BASE, formatarMoeda, type Produto } from "@/lib/types";
+import { IMAGEM_BASE, formatarMoeda } from "@/lib/types";
 
 const TODAS = "todas";
 
-export default function Loja({ clienteInicial }: { clienteInicial: string | null }) {
-  const [produtos, setProdutos] = useState<Produto[]>([]);
+export default function Loja({ clienteInicial }) {
+  const [produtos, setProdutos] = useState([]);
   const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState(null);
   const [busca, setBusca] = useState("");
   const [fragrancia, setFragrancia] = useState(TODAS);
-  const [escolhidas, setEscolhidas] = useState<Record<number, number>>({});
-  const [quantidades, setQuantidades] = useState<Record<number, number>>({});
+  const [escolhidas, setEscolhidas] = useState({});
+  const [quantidades, setQuantidades] = useState({});
   const [cliente, setCliente] = useState(clienteInicial);
   const [carrinhoAberto, setCarrinhoAberto] = useState(false);
 
@@ -63,7 +63,7 @@ export default function Loja({ clienteInicial }: { clienteInicial: string | null
           produto: produtos.find((p) => Number(p.id_produto) === Number(id)),
           quantidade,
         }))
-        .filter((item): item is { produto: Produto; quantidade: number } => Boolean(item.produto)),
+        .filter((item) => Boolean(item.produto)),
     [quantidades, produtos]
   );
 
@@ -73,7 +73,7 @@ export default function Loja({ clienteInicial }: { clienteInicial: string | null
     0
   );
 
-  function adicionar(produto: Produto) {
+  function adicionar(produto) {
     const selecionada = escolhidas[produto.id_produto] ?? 1;
     setQuantidades((atual) => {
       const jaNoCarrinho = atual[produto.id_produto] ?? 0;
@@ -84,7 +84,7 @@ export default function Loja({ clienteInicial }: { clienteInicial: string | null
     setCarrinhoAberto(true);
   }
 
-  function alterarQuantidade(id: number, quantidade: number) {
+  function alterarQuantidade(id, quantidade) {
     if (quantidade <= 0) {
       setQuantidades((atual) => {
         const copia = { ...atual };
@@ -118,7 +118,7 @@ export default function Loja({ clienteInicial }: { clienteInicial: string | null
       <section className="hero">
         <h1 className="hero-titulo">Velas artesanais para transformar o seu espaço</h1>
         <p className="hero-sub">
-          Monte seu pedido, escolha a data e confirme a reserva. O pagamento é combinado na retirada.
+          Monte seu pedido, escolha a data e confirme a reserva. O pagamento é feito por Pix ao finalizar.
         </p>
       </section>
 
